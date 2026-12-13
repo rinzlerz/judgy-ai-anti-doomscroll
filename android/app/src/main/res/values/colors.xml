@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches JudgyColors.ground / accent in lib/ui/theme.dart. -->
+    <color name="judgy_ground">#FF03070C</color>
+    <color name="judgy_accent">#FF00E5FF</color>
+</resources>

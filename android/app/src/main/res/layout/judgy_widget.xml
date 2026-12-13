@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Screen time (big), doom apps total, one line per doom app, lock button. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="start|center_vertical"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:letterSpacing="0.15"
+        android:text="Screen Time"
+        android:textColor="#FF6A8C99"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/widget_screen_time"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:autoSizeMaxTextSize="56sp"
+        android:autoSizeMinTextSize="20sp"
+        android:autoSizeTextType="uniform"
+        android:fontFamily="monospace"
+        android:gravity="start|center_vertical"
+        android:maxLines="1"
+        android:text="0m"
+        android:textColor="#FF00E5FF"
+        android:textSize="40sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_doom_total"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFamily="monospace"
+        android:letterSpacing="0.15"
+        android:maxLines="1"
+        android:text="Doom Apps - 0m"
+        android:textColor="#FFFF7A1A"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_doom_apps"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fontFamily="monospace"
+        android:gravity="start"
+        android:lineSpacingExtra="2dp"
+        android:maxLines="3"
+        android:text="None today. Judgy is proud."
+        android:textColor="#FFDDF8FF"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/widget_lock"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/widget_lock_bg_on"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        android:maxLines="1"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:text="LOCK DOOM APPS"
+        android:textColor="#FF39FF7A"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+</LinearLayout>
