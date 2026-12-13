@@ -1,0 +1,1 @@
+# judgy-ai-anti-doomscroll
