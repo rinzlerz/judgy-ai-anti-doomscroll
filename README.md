@@ -4,6 +4,21 @@ A desk buddy that judges your doomscrolling. This Flutter app (Android only) is
 the brain: it watches which app is on screen, computes Judgy's mood and shows
 the face. Later it sends the mood to the ESP32-S3 buddy over BLE.
 
+## Download the APK (Android)
+
+**[Download app-release.apk](https://github.com/rinzlerz/judgy-ai-anti-doomscroll/releases/latest/download/app-release.apk)**
+(all versions are on the [Releases page](https://github.com/rinzlerz/judgy-ai-anti-doomscroll/releases))
+
+To install it on your phone:
+
+1. Open the link above on your Android phone. The APK downloads.
+2. Tap the downloaded file. If Android asks, allow your browser or Files app
+   to **install unknown apps**.
+3. Tap **Install**, then open Judgy and tap **Turn on Usage access**.
+
+The APK is signed with a development key, so Google Play Protect may show a
+warning. Tap **More details > Install anyway**.
+
 Built from *Judgy Project Handover.pdf* (Dec 9, 2026). No packages yet; they
 get added phase by phase.
 
