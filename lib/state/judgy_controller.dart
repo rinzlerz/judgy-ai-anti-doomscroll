@@ -8,6 +8,7 @@ import '../core/format.dart';
 import '../core/mood.dart';
 import '../core/shame_engine.dart';
 import '../platform/usage_watcher.dart';
+import 'habits_controller.dart';
 
 /// One point on today's mood timeline.
 class MeterSample {
@@ -48,12 +49,16 @@ class JudgyController extends ChangeNotifier {
         engine = engine ?? ShameEngine(),
         _clock = clock ?? DateTime.now {
     _today = TodayStats(_dayOf(_clock()));
+    habits = HabitsController(watcher: this.watcher, clock: _clock);
   }
 
   final UsageWatcher watcher;
   final ShameEngine engine;
   final Duration pollInterval;
   final DateTime Function() _clock;
+
+  /// The weekly habits (Habits tab).
+  late final HabitsController habits;
 
   Timer? _timer;
   DateTime? _lastTick;
@@ -135,6 +140,7 @@ class JudgyController extends ChangeNotifier {
     moodAlerts = await watcher.loadMoodAlerts();
     doomLock = await watcher.loadDoomLock();
     leisureMode = await watcher.loadLeisureMode();
+    await habits.load();
     watcher.listenForWidget(
       onLock: (on) {
         doomLock = on;
@@ -470,6 +476,7 @@ class JudgyController extends ChangeNotifier {
   @override
   void dispose() {
     stop();
+    habits.dispose();
     super.dispose();
   }
 }

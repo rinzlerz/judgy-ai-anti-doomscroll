@@ -28,6 +28,15 @@ class W extends UsageWatcher {
   @override
   Future<bool> loadDoomLock() async => false;
   @override
+  Future<String?> loadHabits() async => null;
+  bool tapped = false;
+  @override
+  Future<bool> takeOpenHabits() async {
+    final t = tapped;
+    tapped = false;
+    return t;
+  }
+  @override
   void listenForWidget({
     required void Function(bool on) onLock,
     required void Function(bool on) onLeisure,
@@ -35,6 +44,31 @@ class W extends UsageWatcher {
 }
 
 void main() {
+  testWidgets('a tapped reminder opens the Habits tab', (t) async {
+    final w = W()..tapped = true;
+    final c = JudgyController(watcher: w);
+    await t.runAsync(() => c.start());
+    c.stop();
+    Finder title(String s) =>
+        find.descendant(of: find.byType(AppBar), matching: find.text(s));
+    // Judgy was not running: the tap is waiting when the screen opens.
+    await t.pumpWidget(JudgyApp(controller: c));
+    await t.pump(const Duration(seconds: 1));
+    expect(title('Habits'), findsOneWidget);
+    // Judgy was open on another tab, then came back through a reminder.
+    await t.tap(find.text('Settings').last);
+    await t.pump(const Duration(seconds: 1));
+    expect(title('Settings'), findsOneWidget);
+    w.tapped = true;
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump();
+    expect(title('Habits'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 7));
+  });
+
   testWidgets('smoke', (t) async {
     t.view.physicalSize = const Size(1080, 2280);
     t.view.devicePixelRatio = 2.75;
@@ -48,7 +82,7 @@ void main() {
     }
     await t.pumpWidget(JudgyApp(controller: c));
     await t.pump(const Duration(seconds: 2));
-    for (final tab in ['Today', 'Settings', 'Buddy']) {
+    for (final tab in ['Today', 'Habits', 'Settings', 'Buddy']) {
       await t.tap(find.text(tab).last);
       await t.pump(const Duration(seconds: 1));
       expect(t.takeException(), isNull, reason: tab);

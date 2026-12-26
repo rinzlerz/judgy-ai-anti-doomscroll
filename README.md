@@ -64,6 +64,23 @@ you open it, and no extra packages are needed.
 - Today's stats still live in memory: they survive closing the app, but not a
   reboot or Android killing the process (Phase 5 adds storage).
 
+## Habit reminders
+
+Judgy notifies you before each activity in the Habits tab, e.g. "Chest Day at
+5pm". Tapping it opens the tab. Settings > **Habit reminders** sets
+when, for all habits: off, at the time, or 5, 15 (default), 30 or 60 minutes before.
+
+- They run on Android's `AlarmManager`, not on the Dart side, so they work with
+  the app closed, watching off and in Leisure Mode. Only the next reminder has
+  an alarm; it is worked out again after every change, reboot, app update and
+  time or time zone change.
+- They have their own notification channel, **Habit reminders**.
+- `USE_EXACT_ALARM` (Android 13+, granted by itself) keeps them on the minute.
+  Google Play only accepts it for alarm and calendar style apps, so check that
+  before publishing there. Without exact alarms they may come late.
+- Force stopping Judgy also stops its reminders until you open it again.
+- Tests for the timing: `gradlew :app:testDebugUnitTest` in `android/`.
+
 ## Code map
 
 | Path | What |
@@ -72,16 +89,20 @@ you open it, and no extra packages are needed.
 | `lib/core/shame_engine.dart` | Pure-Dart meter: time spent in each mood (Happy 520 s, Suspicious/Disappointed/Sad 400 s each, editable in Settings > Mood timing), 100→0 in 30 min, 5-point hysteresis, demo 10× |
 | `lib/core/doom_apps.dart` | Doom app list and package names (TikTok, Instagram, YouTube, X, Threads on; Facebook, Reddit off) |
 | `lib/core/format.dart` | Duration formatting |
+| `lib/core/habits.dart` | Weekly habits: day, time, name, sorting, and the JSON they are saved as |
 | `lib/platform/usage_watcher.dart` | Method channel `judgy/usage` to Kotlin |
 | `lib/state/judgy_controller.dart` | Polls every 2 s, ticks the engine, keeps today's stats in memory, starts the background service and updates its notification |
+| `lib/state/habits_controller.dart` | Loads, adds, edits and removes habits; saves each change on the phone and never saves over a failed load |
 | `lib/ui/judgy_face.dart` | `FaceParams` (eye height, lid cover, lid angle, glance, tear), 700 ms blend, random blinks, `CustomPainter` |
-| `lib/ui/screens/` | Onboarding, Buddy (with mood tweak), Today, Settings |
-| `android/.../JudgyChannel.kt` | UsageStatsManager foreground app (last 10 min), screen on, usage access, battery exemption, service start/stop |
+| `lib/ui/screens/` | Onboarding, Buddy (with mood tweak), Today, Habits (Monday to Sunday, repeats weekly), Settings |
+| `android/.../JudgyChannel.kt` | UsageStatsManager foreground app (last 10 min), screen on, usage access, battery exemption, service start/stop, saved settings and habits (SharedPreferences) |
+| `android/.../HabitSchedule.kt` | Works out when each habit reminder is due (no Android calls, unit tested) |
+| `android/.../HabitReminders.kt` | Sets the one alarm for the next reminder, shows it, and sets it again after a reboot, update or time change |
 | `android/.../JudgyEngine.kt` | One Flutter engine for the whole process, so the Dart brain outlives the screen |
 | `android/.../WatchService.kt` | Foreground service (`specialUse`) that keeps the process alive and shows Judgy's mood in a notification |
 | `android/.../BootReceiver.kt` | Turns watching back on after a reboot or app update |
 | `android/.../MainActivity.kt` | The screen; borrows the engine from `JudgyEngine` |
-| `test/` | 10 ShameEngine tests, 3 face tests, 5 controller tests |
+| `test/` | 10 ShameEngine tests, 3 face tests, 5 controller tests, plus habits, chart, mode swipe and whole-app tests |
 
 ## Status
 

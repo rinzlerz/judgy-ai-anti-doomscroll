@@ -7,6 +7,7 @@ import '../../core/shame_engine.dart';
 import '../../state/judgy_controller.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/habit_reminders.dart';
 
 /// Doom app list, demo mode, background watching and permissions. The doom
 /// app list and demo switches are in memory until Phase 5 adds
@@ -23,6 +24,8 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
+          const SectionLabel('Habit reminders'),
+          HabitReminderCard(habits: c.habits),
           const SectionLabel('Doom apps'),
           JudgyCard(
             padding: EdgeInsets.zero,

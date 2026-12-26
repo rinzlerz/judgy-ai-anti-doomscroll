@@ -12,6 +12,29 @@ class ForegroundSnapshot {
   static const unknown = ForegroundSnapshot(package: null, screenOn: false);
 }
 
+/// How habit reminders are set up on the phone.
+class ReminderSettings {
+  const ReminderSettings({
+    required this.minutes,
+    this.notificationsAllowed = true,
+    this.exact = true,
+  });
+
+  /// Saved as [minutes] when reminders are off.
+  static const off = -1;
+
+  /// Minutes before each habit; 0 is at the time itself.
+  final int minutes;
+
+  /// Android shows the reminders.
+  final bool notificationsAllowed;
+
+  /// Android fires them on the minute rather than roughly.
+  final bool exact;
+
+  bool get isOn => minutes != off;
+}
+
 /// Thin wrapper around the Kotlin side in JudgyChannel.kt.
 class UsageWatcher {
   UsageWatcher({MethodChannel? channel})
@@ -176,6 +199,38 @@ class UsageWatcher {
 
   /// Forgets all saved mood times (back to defaults).
   Future<void> clearMoodSeconds() => _call<void>('clearMoodSeconds');
+
+  /// The saved weekly habits (see habits.dart), or null if none were ever
+  /// saved. Unlike the rest this throws when Android can't be reached, so a
+  /// failed load is never mistaken for "nothing saved".
+  Future<String?> loadHabits() => _channel.invokeMethod<String>('getHabits');
+
+  /// Saves the weekly habits. Returns whether they reached storage.
+  Future<bool> saveHabits(String habits) async =>
+      await _call<bool>('setHabits', args: {'habits': habits}) ?? false;
+
+  /// The habit reminder setting, or null if Android can't be reached.
+  Future<ReminderSettings?> loadReminders() async {
+    final map = await _call<Map<Object?, Object?>>('getReminders');
+    if (map == null) return null;
+    return ReminderSettings(
+      minutes: map['minutes'] as int,
+      notificationsAllowed: map['notifications'] as bool,
+      exact: map['exact'] as bool,
+    );
+  }
+
+  /// Saves when to remind and moves the alarm. Returns whether it was saved.
+  Future<bool> saveReminders(int minutes) async =>
+      await _call<bool>('setReminders', args: {'minutes': minutes}) ?? false;
+
+  /// Opens Android's "Alarms & reminders" setting for Judgy.
+  Future<void> openExactAlarmSettings() =>
+      _call<void>('openExactAlarmSettings');
+
+  /// Whether a habit reminder was just tapped. True only once per tap.
+  Future<bool> takeOpenHabits() async =>
+      await _call<bool>('takeOpenHabits') ?? false;
 
   Future<T?> _call<T>(String method, {Object? args}) async {
     try {

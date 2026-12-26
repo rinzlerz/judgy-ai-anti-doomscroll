@@ -130,6 +130,42 @@ object JudgyChannel {
                         editor.apply()
                         result.success(null)
                     }
+                    "getHabits" -> result.success(prefs(context).getString(HabitReminders.KEY_HABITS, null))
+                    "setHabits" -> {
+                        val habits = call.argument<String>("habits")
+                        // commit, not apply: Dart needs to know it was really written.
+                        val saved = habits != null &&
+                            prefs(context).edit().putString(HabitReminders.KEY_HABITS, habits).commit()
+                        if (saved) {
+                            HabitReminders.sync(context)
+                            if (HabitReminders.lead(context) != HabitReminders.OFF) askForNotifications()
+                        }
+                        result.success(saved)
+                    }
+                    "getReminders" -> result.success(mapOf(
+                        "minutes" to HabitReminders.lead(context),
+                        "notifications" to HabitReminders.notificationsAllowed(context),
+                        "exact" to HabitReminders.exactAllowed(context),
+                    ))
+                    "setReminders" -> {
+                        val minutes = call.argument<Int>("minutes") ?: HabitReminders.OFF
+                        val saved = HabitReminders.setLead(context, minutes)
+                        if (minutes != HabitReminders.OFF) askForNotifications()
+                        result.success(saved)
+                    }
+                    "openExactAlarmSettings" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            open(context, Intent(
+                                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                Uri.parse("package:${context.packageName}"),
+                            ))
+                        }
+                        result.success(null)
+                    }
+                    "takeOpenHabits" -> {
+                        result.success(MainActivity.openHabits)
+                        MainActivity.openHabits = false
+                    }
                     "openNotificationSettings" -> {
                         openNotificationSettings(context)
                         result.success(null)
