@@ -55,7 +55,7 @@ you open it, and no extra packages are needed.
 
 - It starts by itself once Usage access is on. Settings > **Keep watching when
   closed** turns it off and on.
-- An ongoing notification shows the mood, e.g. "Judgy is suspicious (27)".
+- An ongoing notification shows the mood, e.g. "Judgy is suspicious (27%)".
 - Settings > **Battery: no limits** asks Android not to put Judgy to sleep.
   On Samsung, Xiaomi and similar phones also set Judgy's battery use to
   *Unrestricted* in the app's system settings.

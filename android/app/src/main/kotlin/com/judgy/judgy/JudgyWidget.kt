@@ -6,18 +6,23 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.provider.Settings
+import android.view.View
 import android.widget.RemoteViews
 
 /**
  * Home screen widget: today's screen time (big), time in each doom app,
- * and a lock button. Dart pushes the numbers through [save]; the
- * widget redraws from what was saved last, so it works with the app closed.
+ * a button that shows the mode and switches it, and a lock button (hidden in
+ * Leisure Mode). Dart pushes the numbers through [save]; the widget redraws from
+ * what was saved last, so it works with the app closed.
  */
 class JudgyWidget : AppWidgetProvider() {
     companion object {
         private const val PREFS = "judgy"
         const val ACTION_LOCK = "com.judgy.judgy.WIDGET_LOCK"
+        const val ACTION_MODE = "com.judgy.judgy.WIDGET_MODE"
+        private const val CYAN = 0xFF00E5FF.toInt()
         private const val GREEN = 0xFF39FF7A.toInt()
         private const val RED = 0xFFFF3D5A.toInt()
 
@@ -36,15 +41,41 @@ class JudgyWidget : AppWidgetProvider() {
         fun refresh(context: Context) {
             val mgr = AppWidgetManager.getInstance(context)
             val ids = mgr.getAppWidgetIds(ComponentName(context, JudgyWidget::class.java))
-            if (ids.isNotEmpty()) mgr.updateAppWidget(ids, views(context))
+            ids.forEach { draw(context, mgr, it) }
         }
 
-        private fun views(context: Context): RemoteViews {
+        private fun draw(context: Context, mgr: AppWidgetManager, id: Int) {
+            // Upright, the widget is as tall as its "max height".
+            val height = mgr.getAppWidgetOptions(id)
+                .getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+            mgr.updateAppWidget(id, views(context, height))
+        }
+
+        /** [height] is the widget's height in dp, or 0 if unknown. */
+        private fun views(context: Context, height: Int): RemoteViews {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val apps = parseApps(prefs.getString("w_apps", "") ?: "")
             val locked = prefs.getBoolean("doom_lock", false)
 
             val v = RemoteViews(context.packageName, R.layout.judgy_widget)
+            // Nothing is watched or blocked in Leisure Mode, so the lock
+            // button would do nothing there.
+            val leisure = prefs.getBoolean(JudgyChannel.KEY_LEISURE, false)
+            v.setTextViewText(R.id.widget_mode, if (leisure) "⇄ LEISURE MODE" else "⇄ PRODUCTIVITY")
+            v.setTextColor(R.id.widget_mode, if (leisure) GREEN else CYAN)
+            v.setInt(
+                R.id.widget_mode, "setBackgroundResource",
+                if (leisure) R.drawable.widget_lock_bg_on else R.drawable.widget_mode_bg,
+            )
+            v.setOnClickPendingIntent(
+                R.id.widget_mode,
+                PendingIntent.getBroadcast(
+                    context, 12,
+                    Intent(context, JudgyWidget::class.java).setAction(ACTION_MODE),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            )
+            v.setViewVisibility(R.id.widget_lock, if (leisure) View.GONE else View.VISIBLE)
             val usage = UsageToday.read(context)
             v.setTextViewText(R.id.widget_screen_time, duration(usage.screenMs))
             val perApp = apps.map { (name, pkgs) ->
@@ -52,10 +83,17 @@ class JudgyWidget : AppWidgetProvider() {
             }.filter { it.second >= 60_000L }.sortedByDescending { it.second }
             val doomTotal = perApp.sumOf { it.second }
             v.setTextViewText(R.id.widget_doom_total, "Doom Apps - " + duration(doomTotal))
+            // Fewer app lines on a short widget, so the big number still fits
+            // above both buttons.
+            val lines = when {
+                leisure || height == 0 || height >= 240 -> 3
+                height >= 210 -> 2
+                else -> 1
+            }
             v.setTextViewText(
                 R.id.widget_doom_apps,
                 if (perApp.isEmpty()) "None today. Judgy is proud."
-                else perApp.take(3).joinToString("\n") { "${it.first} - ${duration(it.second)}" },
+                else perApp.take(lines).joinToString("\n") { "${it.first} - ${duration(it.second)}" },
             )
 
             val openApp = PendingIntent.getActivity(
@@ -104,11 +142,26 @@ class JudgyWidget : AppWidgetProvider() {
     }
 
     override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-        mgr.updateAppWidget(ids, views(context))
+        ids.forEach { draw(context, mgr, it) }
+    }
+
+    /** Resized: the number of app lines may change. */
+    override fun onAppWidgetOptionsChanged(
+        context: Context, mgr: AppWidgetManager, id: Int, options: Bundle,
+    ) {
+        draw(context, mgr, id)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
+        if (intent.action == ACTION_MODE) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val leisure = !prefs.getBoolean(JudgyChannel.KEY_LEISURE, false)
+            prefs.edit().putBoolean(JudgyChannel.KEY_LEISURE, leisure).apply()
+            JudgyChannel.notifyLeisureChanged(leisure)
+            if (leisure) WatchService.cancelAlert(context)
+            refresh(context)
+        }
         if (intent.action == ACTION_LOCK) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putBoolean("doom_lock", true).apply()

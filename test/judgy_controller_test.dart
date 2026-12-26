@@ -81,8 +81,15 @@ class FakeWatcher extends UsageWatcher {
       widgetUpdates.add('$mood|$meter|$doom|$apps');
 
   @override
-  void listenForLockChanges(void Function(bool on) onLock) =>
-      lockListener = onLock;
+  void listenForWidget({
+    required void Function(bool on) onLock,
+    required void Function(bool on) onLeisure,
+  }) {
+    lockListener = onLock;
+    leisureListener = onLeisure;
+  }
+
+  void Function(bool on)? leisureListener;
 
   @override
   Future<void> saveMoodAlerts(bool on) async => alertsOn = on;
@@ -171,6 +178,7 @@ void main() {
     expect(watcher.notifications.length, before);
     await advance(const Duration(minutes: 10));
     expect(watcher.notifications.last, contains('suspicious'));
+    expect(watcher.notifications.last, matches(RegExp(r'\(\d+%\)')));
   });
 
   test('mood times are saved and come back after a restart', () async {
@@ -347,6 +355,20 @@ void main() {
     await advance(const Duration(seconds: 4));
     expect(c.today.doomTime, greaterThan(Duration.zero));
     expect(c.blockedApp, isNotNull);
+  });
+
+  test('switching mode from the widget switches it in the app', () async {
+    await advance(const Duration(seconds: 2));
+    expect(c.currentDoomApp?.name, 'TikTok');
+    watcher.leisureListener!(true);
+    expect(c.leisureMode, isTrue);
+    expect(c.currentDoomApp, isNull);
+    await advance(const Duration(seconds: 2));
+    expect(watcher.notifications.last, contains('Leisure Mode'));
+    watcher.leisureListener!(false);
+    await advance(const Duration(seconds: 2));
+    expect(c.leisureMode, isFalse);
+    expect(c.currentDoomApp?.name, 'TikTok');
   });
 
   test('locking from the widget turns the lock on in the app', () async {

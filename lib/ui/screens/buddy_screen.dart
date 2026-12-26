@@ -8,14 +8,57 @@ import 'lock_screen.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-/// The main screen: Judgy's face, the shame meter and a mood tweak.
-class BuddyScreen extends StatelessWidget {
+/// The main screen: Judgy's face, the shame meter and a mood tweak. Swipe
+/// sideways (or tap the switch) to go between Productivity and Leisure Mode.
+class BuddyScreen extends StatefulWidget {
   const BuddyScreen({super.key, required this.controller});
   final JudgyController controller;
 
   @override
+  State<BuddyScreen> createState() => _BuddyScreenState();
+}
+
+class _BuddyScreenState extends State<BuddyScreen> {
+  /// The mode whose page is showing or sliding in.
+  late bool _leisure = widget.controller.leisureMode;
+
+  /// Page 0 is Productivity and page 1 Leisure, in the switch's order.
+  late final _pages = PageController(initialPage: _leisure ? 1 : 0);
+
+  @override
+  void didUpdateWidget(BuddyScreen old) {
+    super.didUpdateWidget(old);
+    // Changed by the switch (or loaded from storage): slide to its page.
+    final mode = widget.controller.leisureMode;
+    if (mode == _leisure) return;
+    _leisure = mode;
+    _pages.animateToPage(mode ? 1 : 0,
+        duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  /// Switches mode once a swipe has settled on a page, so a half swipe that
+  /// springs back changes nothing.
+  bool _onScrollEnd(ScrollEndNotification n) {
+    if (n.depth != 0) return false;
+    final page = _pages.page ?? 0;
+    if ((page - page.round()).abs() > 0.01) return false;
+    final mode = page.round() == 1;
+    if (mode != _leisure) {
+      _leisure = mode;
+      widget.controller.setLeisureMode(mode);
+    }
+    return false;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final c = controller;
+    final c = widget.controller;
     final mood = c.mood;
     final color = JudgyColors.forMood(mood);
     return Scaffold(
@@ -29,18 +72,40 @@ class BuddyScreen extends StatelessWidget {
             ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        children: c.leisureMode ? _asleep(c) : _awake(c, mood, color),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: _ModeSwitch(controller: c),
+          ),
+          const SizedBox(height: 6),
+          const Text('Swipe left or right to switch mode.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, color: JudgyColors.muted)),
+          Expanded(
+            child: NotificationListener<ScrollEndNotification>(
+              onNotification: _onScrollEnd,
+              child: PageView(
+                controller: _pages,
+                children: [
+                  for (final page in [_awake(c, mood, color), _asleep()])
+                    ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                      children: page,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  /// Leisure Mode: only the mode switch and Judgy asleep.
-  List<Widget> _asleep(JudgyController c) => [
-        const SizedBox(height: 4),
-        _ModeSwitch(controller: c),
-        const SizedBox(height: 40),
+  /// Leisure Mode: only Judgy asleep.
+  List<Widget> _asleep() => [
+        const SizedBox(height: 32),
         const Center(
             child: JudgyFace(mood: Mood.happy, size: 300, sleeping: true)),
         const SizedBox(height: 28),
@@ -61,9 +126,7 @@ class BuddyScreen extends StatelessWidget {
   /// Productivity Mode: everything.
   List<Widget> _awake(JudgyController c, Mood mood, Color color) => [
         if (!c.hasUsageAccess) _AccessBanner(controller: c),
-        const SizedBox(height: 4),
-        _ModeSwitch(controller: c),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
         Center(child: JudgyFace(mood: mood, size: 300)),
         const SizedBox(height: 28),
         Text(mood.label.toUpperCase(),

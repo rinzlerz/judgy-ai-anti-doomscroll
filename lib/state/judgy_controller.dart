@@ -135,11 +135,14 @@ class JudgyController extends ChangeNotifier {
     moodAlerts = await watcher.loadMoodAlerts();
     doomLock = await watcher.loadDoomLock();
     leisureMode = await watcher.loadLeisureMode();
-    watcher.listenForLockChanges((on) {
-      doomLock = on;
-      if (on) askLock = false;
-      notifyListeners();
-    });
+    watcher.listenForWidget(
+      onLock: (on) {
+        doomLock = on;
+        if (on) askLock = false;
+        notifyListeners();
+      },
+      onLeisure: setLeisureMode,
+    );
     _lastTick = _clock();
     _timer?.cancel();
     _timer = Timer.periodic(pollInterval, (_) => tick());
@@ -352,7 +355,7 @@ class JudgyController extends ChangeNotifier {
       title = 'Judgy is asleep (Leisure Mode)';
       text = 'Zzz… Not watching your apps right now.';
     } else {
-      title = 'Judgy is ${m.label.toLowerCase()} (${engine.meter.round()})';
+      title = 'Judgy is ${m.label.toLowerCase()} (${engine.meter.round()}%)';
       final now = currentDoomApp != null ? 'On ${currentDoomApp!.name}. ' : '';
       text = '$now${m.line} $doom on doom apps today.';
     }

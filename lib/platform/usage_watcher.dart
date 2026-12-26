@@ -142,11 +142,16 @@ class UsageWatcher {
       _call<void>('updateWidget',
           args: {'mood': mood, 'meter': meter, 'doom': doom, 'apps': apps});
 
-  /// Calls [onLock] when the home screen widget turns the lock on.
-  void listenForLockChanges(void Function(bool on) onLock) {
+  /// Calls [onLock] when the home screen widget turns the lock on, and
+  /// [onLeisure] when it switches the mode (true is Leisure Mode).
+  void listenForWidget({
+    required void Function(bool on) onLock,
+    required void Function(bool on) onLeisure,
+  }) {
     try {
       _channel.setMethodCallHandler((call) async {
         if (call.method == 'lockChanged') onLock(call.arguments == true);
+        if (call.method == 'leisureChanged') onLeisure(call.arguments == true);
       });
     } catch (_) {
       // No platform side (e.g. unit tests): nothing to listen to.

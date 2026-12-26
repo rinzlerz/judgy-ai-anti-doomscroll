@@ -19,16 +19,20 @@ import io.flutter.plugin.common.MethodChannel
 object JudgyChannel {
     private const val MOOD_PREFIX = "mood_seconds_"
     private const val KEY_LOCK = "doom_lock"
-    private const val KEY_LEISURE = "leisure_mode"
+    const val KEY_LEISURE = "leisure_mode"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences("judgy", Context.MODE_PRIVATE)
 
-    /** The live channel, so the widget can tell Dart the lock changed. */
+    /** The live channel, so the widget can tell Dart what was tapped. */
     private var channel: MethodChannel? = null
 
     fun notifyLockChanged(on: Boolean) {
         channel?.invokeMethod("lockChanged", on)
+    }
+
+    fun notifyLeisureChanged(on: Boolean) {
+        channel?.invokeMethod("leisureChanged", on)
     }
 
     fun register(context: Context, engine: FlutterEngine) {
@@ -90,6 +94,7 @@ object JudgyChannel {
                     "setLeisureMode" -> {
                         prefs(context).edit()
                             .putBoolean(KEY_LEISURE, call.argument<Boolean>("on") ?: false).apply()
+                        JudgyWidget.refresh(context)
                         result.success(null)
                     }
                     "updateWidget" -> {

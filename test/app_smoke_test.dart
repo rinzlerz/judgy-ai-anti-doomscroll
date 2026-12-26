@@ -28,7 +28,10 @@ class W extends UsageWatcher {
   @override
   Future<bool> loadDoomLock() async => false;
   @override
-  void listenForLockChanges(void Function(bool on) onLock) {}
+  void listenForWidget({
+    required void Function(bool on) onLock,
+    required void Function(bool on) onLeisure,
+  }) {}
 }
 
 void main() {
@@ -83,14 +86,18 @@ void main() {
     // Leisure Mode: only sleeping Judgy and the mode switch.
     await t.runAsync(() => c.setDoomLock(false));
     await t.tap(find.text('LEISURE'));
+    await t.pump(); // Starts the slide to the Leisure page.
     await t.pump(const Duration(seconds: 2));
+    await t.pump();
     expect(c.leisureMode, isTrue);
     expect(find.text('ZZZ…'), findsOneWidget);
     expect(find.text('LOCK DOOM APPS'), findsNothing);
     expect(find.text('SHAME METER'), findsNothing);
     expect(t.takeException(), isNull);
     await t.tap(find.text('PRODUCTIVITY'));
+    await t.pump();
     await t.pump(const Duration(seconds: 2));
+    await t.pump();
     expect(find.text('SHAME METER'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 7));
